@@ -1,0 +1,10 @@
+# Labels (ROM address)
+LOOP	0
+BLACK	8
+DRAW	10
+ROWLOOP	36
+
+# Variables (RAM address)
+color	16
+addr	17
+n	18

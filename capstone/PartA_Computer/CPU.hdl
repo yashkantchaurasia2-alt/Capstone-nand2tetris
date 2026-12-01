@@ -1,0 +1,55 @@
+// CPU.hdl  -  Hack CPU (Capstone Part A)
+// instruction[15] = 0 -> A-instruction, 1 -> C-instruction
+// C-instruction bits: 1 1 1 a c1 c2 c3 c4 c5 c6 d1 d2 d3 j1 j2 j3
+
+CHIP CPU {
+    IN  inM[16],         // M value input  (M = contents of RAM[A])
+        instruction[16], // Instruction for execution
+        reset;           // 1 = restart program (PC = 0)
+
+    OUT outM[16],        // M value output
+        writeM,          // Write to M?
+        addressM[15],    // Address in data memory (of M)
+        pc[15];          // address of next instruction
+
+    PARTS:
+    // ---- decode ----
+    Not(in=instruction[15], out=isA);
+    And(a=instruction[15], b=true, out=isC);
+
+    // ---- A register ----
+    // A-instruction: load the instruction itself. C-instruction with d1: load ALU output.
+    Mux16(a=instruction, b=aluOut, sel=isC, out=aIn);
+    And(a=isC, b=instruction[5], out=cLoadA);
+    Or(a=isA, b=cLoadA, out=loadA);
+    ARegister(in=aIn, load=loadA, out=aOut, out[0..14]=addressM);
+
+    // ---- D register (d2) ----
+    And(a=isC, b=instruction[4], out=loadD);
+    DRegister(in=aluOut, load=loadD, out=dOut);
+
+    // ---- ALU: 'a' bit picks A or M ----
+    Mux16(a=aOut, b=inM, sel=instruction[12], out=aOrM);
+    ALU(x=dOut, y=aOrM,
+        zx=instruction[11], nx=instruction[10],
+        zy=instruction[9],  ny=instruction[8],
+        f=instruction[7],   no=instruction[6],
+        out=aluOut, out=outM, zr=zr, ng=ng);
+
+    // ---- writeM (d3) ----
+    And(a=isC, b=instruction[3], out=writeM);
+
+    // ---- jump logic ----
+    Or(a=zr, b=ng, out=zrOrNg);
+    Not(in=zrOrNg, out=pos);                       // out > 0
+    And(a=instruction[2], b=ng,  out=jlt);         // j1: out < 0
+    And(a=instruction[1], b=zr,  out=jeq);         // j2: out = 0
+    And(a=instruction[0], b=pos, out=jgt);         // j3: out > 0
+    Or(a=jlt, b=jeq, out=jle);
+    Or(a=jle, b=jgt, out=jAny);
+    And(a=isC, b=jAny, out=jump);
+    Not(in=jump, out=inc);
+
+    // ---- program counter ----
+    PC(in=aOut, load=jump, inc=inc, reset=reset, out[0..14]=pc);
+}
