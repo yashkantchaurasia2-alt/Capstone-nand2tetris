@@ -1,0 +1,93 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Capstone Report</title>
+<style>
+@page { size: A4; margin: 15mm 15mm; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #111; line-height: 1.42; }
+h1 { font-size: 18pt; margin: 0 0 6px; }
+h2 { font-size: 13pt; border-bottom: 1.5px solid #333; padding-bottom: 2px; margin: 14px 0 7px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+td, th { border: 1px solid #999; padding: 4px 7px; text-align: left; vertical-align: top; }
+th { background: #eee; }
+code, pre { font-family: Consolas, monospace; font-size: 9pt; }
+pre { background: #f4f4f4; border: 1px solid #ccc; padding: 6px 8px; margin: 4px 0; white-space: pre-wrap; }
+pre.term { background: #1e1e1e; color: #e6e6e6; border: none; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+figure { margin: 0; break-inside: avoid; }
+img { width: 100%; border: 1px solid #555; display: block; }
+figcaption { font-size: 8.8pt; color: #333; margin-top: 2px; }
+.brk { break-before: page; }
+.blank { min-height: 80px; border: 1px solid #bbb; padding: 6px; color: #888; }
+</style></head><body>
+
+<h1>Capstone Project: Make the Computer Draw a Box</h1>
+<table>
+<tr><th style="width:28%">Name</th><td>Yashkant</td></tr>
+<tr><th>Roll no.</th><td>2501410081</td></tr>
+<tr><th>Personal number K</th><td><b>81</b></td></tr>
+<tr><th>Extra assembler feature</th><td>K mod 3 = 81 mod 3 = <b>0</b> &rarr; save all labels and variables with their addresses in <code>symbols.txt</code></td></tr>
+<tr><th>Box size</th><td>Starts at row <b>81</b>, <b>20 rows</b> tall (rows 81&ndash;100), width 16 &times; ((81 mod 4) + 1) = 16 &times; 2 = <b>32 pixels</b> (2 words) from the left edge</td></tr>
+<tr><th>GitHub</th><td>github.com/yashkantchaurasia2-alt/Capstone-nand2tetris (folder <code>capstone/</code>)</td></tr>
+</table>
+
+<h2>Part A &ndash; Build the computer</h2>
+<p><b>CPU.hdl</b> &ndash; bit 15 of the instruction separates A-instructions from C-instructions. The A register loads the instruction (A-instruction) or the ALU output (C-instruction with d1). D loads on d2, and <code>writeM</code> is d3. The <code>a</code> bit selects A or inM as the ALU's y input, and bits 11&ndash;6 are the ALU control bits. The jump bits j1/j2/j3 are ANDed with ng, zr and &ldquo;positive&rdquo; (NOT(zr OR ng)). If any of them is true, the PC loads A. Otherwise the PC increments.</p>
+<p><b>Memory.hdl</b> &ndash; address bits 14 and 13 select RAM16K (0&ndash;16383), Screen (16384&ndash;24575) or Keyboard (24576), using two DMux chips for <code>load</code> and a Mux4Way16 for <code>out</code>.</p>
+<p><b>Computer.hdl</b> &ndash; ROM32K feeds instructions to the CPU, and the CPU reads and writes Memory.</p>
+<p><b>Built-in chips used:</b> the lower-level chips (gates, ALU, ARegister, DRegister, PC, RAM16K, Screen, Keyboard, ROM32K) were the simulator's built-in versions. CPU, Memory and Computer are my own HDL.</p>
+<p>All five official tests ended with <i>&ldquo;Simulation successful: The output file is identical to the compare file&rdquo;</i> (nand2tetris Hardware Simulator):</p>
+
+<div class="grid">
+<figure><img src="report_images/A1_CPU.jpg"><figcaption>CPU.tst &ndash; passed</figcaption></figure>
+<figure><img src="report_images/A2_Memory.jpg"><figcaption>Memory.tst &ndash; passed (including the keyboard and screen steps)</figcaption></figure>
+<figure><img src="report_images/A3_ComputerAdd.jpg"><figcaption>ComputerAdd.tst &ndash; passed</figcaption></figure>
+<figure><img src="report_images/A4_ComputerMax.jpg"><figcaption>ComputerMax.tst &ndash; passed</figcaption></figure>
+<figure><img src="report_images/A5_ComputerRect.jpg"><figcaption>ComputerRect.tst &ndash; passed</figcaption></figure>
+</div>
+
+<h2 class="brk">Part B &ndash; Assembler (<code>assembler.py</code>)</h2>
+<p>Usage: <code>python assembler.py Prog.asm</code> &rarr; writes <code>Prog.hack</code> and <code>symbols.txt</code>.</p>
+<ol>
+<li><b>First reading:</b> remove <code>//</code> comments, spaces and blank lines. Each <code>(LABEL)</code> is stored with the ROM address of the next real instruction.</li>
+<li><b>Second reading:</b> <code>@number</code> &rarr; 16-bit binary. <code>@symbol</code> is looked up in the predefined symbols (R0&ndash;R15, SP, LCL, ARG, THIS, THAT, SCREEN, KBD) and the labels. A new symbol becomes a variable at RAM 16, 17, 18&hellip; <code>dest=comp;jump</code> &rarr; <code>111</code> + comp (7 bits, including <code>a</code>) + dest (3) + jump (3).</li>
+<li><b>Extra feature (K mod 3 = 0):</b> every label (ROM address) and variable (RAM address) is written to <code>symbols.txt</code>.</li>
+</ol>
+
+<p><b>Test results.</b> Each official program was assembled with my assembler, and the output was compared line by line with the official assembler's binary:</p>
+<pre class="term">&gt; python assembler.py Add.asm
+Wrote Add.hack (6 instructions)
+  compared with official assembler: 6 lines, 0 differences -&gt; MATCH
+
+&gt; python assembler.py Max.asm
+Wrote Max.hack (16 instructions)
+  compared with official assembler: 16 lines, 0 differences -&gt; MATCH
+
+&gt; python assembler.py Rect.asm
+Wrote Rect.hack (25 instructions)
+  compared with official assembler: 25 lines, 0 differences -&gt; MATCH
+
+&gt; python assembler.py Pong.asm
+Wrote Pong.hack (27483 instructions)
+  compared with official assembler: 27483 lines, 0 differences -&gt; MATCH</pre>
+
+<p><b>symbols.txt</b> produced for Box.asm:</p>
+<pre># Labels (ROM address)        # Variables (RAM address)
+LOOP     0                    color   16
+BLACK    8                    addr    17
+DRAW     10                   n       18
+ROWLOOP  36</pre>
+
+<h2>Part C &ndash; Box program (<code>Box.asm</code>)</h2>
+<ol>
+<li><b>LOOP:</b> read <code>KBD</code>. If it is not 0, a key is pressed and <code>color = -1</code> (16 black pixels). Otherwise <code>color = 0</code> (white).</li>
+<li><b>DRAW:</b> <code>addr = SCREEN + 32 &times; 81 = 18976</code>. The &times;32 is done by doubling five times, because Hack has no multiply instruction.</li>
+<li><b>ROWLOOP</b> (20 times): write <code>color</code> to <code>addr</code> and <code>addr+1</code> (32 pixels), then add 32 to <code>addr</code> to reach the next row.</li>
+<li>Jump back to LOOP, so the box disappears as soon as the key is released.</li>
+</ol>
+<p><code>Box.hack</code> (54 instructions) was produced with <b>my own assembler</b> from Part B and run in the nand2tetris CPU Emulator:</p>
+
+<div class="grid">
+<figure><img src="report_images/C1_Box_pressed.jpg"><figcaption>Key &ldquo;A&rdquo; held (char code 65): black box at rows 81&ndash;100, 32 px wide, at the left edge</figcaption></figure>
+<figure><img src="report_images/C2_Box_released.jpg"><figcaption>Key released (char code 0): the box is gone</figcaption></figure>
+</div>
+
+</body></html>
