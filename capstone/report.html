@@ -34,7 +34,7 @@ figcaption { font-size: 8.8pt; color: #333; margin-top: 2px; }
 <p><b>Memory.hdl</b> &ndash; address bits 14 and 13 select RAM16K (0&ndash;16383), Screen (16384&ndash;24575) or Keyboard (24576), using two DMux chips for <code>load</code> and a Mux4Way16 for <code>out</code>.</p>
 <p><b>Computer.hdl</b> &ndash; ROM32K feeds instructions to the CPU, and the CPU reads and writes Memory.</p>
 <p><b>Built-in chips used:</b> the lower-level chips (gates, ALU, ARegister, DRegister, PC, RAM16K, Screen, Keyboard, ROM32K) were the simulator's built-in versions. CPU, Memory and Computer are my own HDL.</p>
-<p>All five official tests ended with <i>&ldquo;Simulation successful: The output file is identical to the compare file&rdquo;</i> (nand2tetris Hardware Simulator):</p>
+<p>The official test files (<code>.tst</code>, <code>.cmp</code>, and <code>Add/Max/Rect.hack</code>) are in <code>PartA_Computer/</code> next to the HDL. All five official tests ended with <i>&ldquo;Simulation successful: The output file is identical to the compare file&rdquo;</i> (nand2tetris Hardware Simulator):</p>
 
 <div class="grid">
 <figure><img src="report_images/A1_CPU.jpg"><figcaption>CPU.tst &ndash; passed</figcaption></figure>
@@ -45,29 +45,21 @@ figcaption { font-size: 8.8pt; color: #333; margin-top: 2px; }
 </div>
 
 <h2 class="brk">Part B &ndash; Assembler (<code>assembler.py</code>)</h2>
-<p>Usage: <code>python assembler.py Prog.asm</code> &rarr; writes <code>Prog.hack</code> and <code>symbols.txt</code>.</p>
+<p>Usage: <code>python assembler.py Prog.asm</code> &rarr; writes <code>Prog.hack</code> and <code>symbols.txt</code> next to the <code>.asm</code> file.</p>
 <ol>
 <li><b>First reading:</b> remove <code>//</code> comments, spaces and blank lines. Each <code>(LABEL)</code> is stored with the ROM address of the next real instruction.</li>
 <li><b>Second reading:</b> <code>@number</code> &rarr; 16-bit binary. <code>@symbol</code> is looked up in the predefined symbols (R0&ndash;R15, SP, LCL, ARG, THIS, THAT, SCREEN, KBD) and the labels. A new symbol becomes a variable at RAM 16, 17, 18&hellip; <code>dest=comp;jump</code> &rarr; <code>111</code> + comp (7 bits, including <code>a</code>) + dest (3) + jump (3).</li>
 <li><b>Extra feature (K mod 3 = 0):</b> every label (ROM address) and variable (RAM address) is written to <code>symbols.txt</code>.</li>
 </ol>
 
-<p><b>Test results.</b> Each official program was assembled with my assembler, and the output was compared line by line with the official assembler's binary:</p>
-<pre class="term">&gt; python assembler.py Add.asm
-Wrote Add.hack (6 instructions)
-  compared with official assembler: 6 lines, 0 differences -&gt; MATCH
+<p><b>Test results.</b> The four official programs are in <code>PartB_Assembler/tests/</code>, together with the official assembler's output saved as <code>.cmp</code> files. <code>compare.py</code> runs my assembler on each program and compares the new <code>.hack</code> file line by line with the <code>.cmp</code> file:</p>
+<pre class="term">&gt; python PartB_Assembler/compare.py
+Add        6 lines, 0 differences -&gt; MATCH
+Max       16 lines, 0 differences -&gt; MATCH
+Rect      25 lines, 0 differences -&gt; MATCH
+Pong   27483 lines, 0 differences -&gt; MATCH
 
-&gt; python assembler.py Max.asm
-Wrote Max.hack (16 instructions)
-  compared with official assembler: 16 lines, 0 differences -&gt; MATCH
-
-&gt; python assembler.py Rect.asm
-Wrote Rect.hack (25 instructions)
-  compared with official assembler: 25 lines, 0 differences -&gt; MATCH
-
-&gt; python assembler.py Pong.asm
-Wrote Pong.hack (27483 instructions)
-  compared with official assembler: 27483 lines, 0 differences -&gt; MATCH</pre>
+All tests passed.</pre>
 
 <p><b>symbols.txt</b> produced for Box.asm:</p>
 <pre># Labels (ROM address)        # Variables (RAM address)
