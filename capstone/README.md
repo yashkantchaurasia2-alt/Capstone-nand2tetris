@@ -16,6 +16,9 @@ Tested with CPU.tst, Memory.tst, ComputerAdd.tst, ComputerMax.tst and ComputerRe
     python PartB_Assembler/assembler.py Prog.asm
 
 Tested on Add.asm, Max.asm, Rect.asm and Pong.asm against the official assembler.
+The test programs and the official output (`.cmp`) are in `PartB_Assembler/tests/`. Run all four tests with:
+
+    python PartB_Assembler/compare.py
 
 ## Part C – Box program (`PartC_Box/`)
 `Box.asm` shows a black box while any key is pressed and clears it when the key is released.
